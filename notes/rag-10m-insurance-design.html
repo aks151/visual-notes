@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Designing RAG for 10M Docs (Insurance) — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">RAG</span>
+          <span class="subtopic-badge">Designing RAG for 10M Docs (Insurance)</span>
+          <span class="status-badge status-learning">Learning</span>
+          <span>Updated 2026-12-02</span>
+        </div>
+        <h1>Designing RAG for 10M Docs for an Insurance Company</h1>
+        <p class="note-subtitle">End-to-end architecture walkthrough: latency &amp; QPS budgets, scale math, domain deduplication, chunking, hybrid cluster sizing, ACLs, and the online retrieval funnel.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        Size for <strong>50 peak QPS</strong> and a <strong>&lt; 300ms p95 retrieval budget</strong> (to keep TTFT &lt; 1.5s). Deduplicating shared Master Policy Forms cuts 100M chunks down to <strong>~40M chunks</strong>, where <code>int8</code> HNSW + BM25 fits inside a <strong>4–8 node unified cluster</strong>. Enforce ACLs via <strong>Adaptive Filtered ANN + ABAC indirection</strong>, then run a <strong>4-stage Precision Funnel</strong> (~155–180ms total) to pass 5–8 focused parent sections to the LLM.
+      </div>
+
+      <h2>0. Mental Model: Latency, QPS &amp; System Targets</h2>
+      <h3>Latency — Think in "TTFT Budget"</h3>
+      <p>Users judge speed by <strong>TTFT (Time To First Token)</strong>, not total generation time. Target <strong>TTFT &le; 1.5–2.0s</strong>. Since the LLM itself needs <strong>~500ms–1s</strong> to prefill the prompt and emit token #1, your entire retrieval pipeline gets <strong>~200–400ms (p95)</strong>. Anything slower (brute-force scanning or reranking 200 chunks on CPU) blows the budget.</p>
+
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 115" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="TTFT latency budget split between retrieval pipeline and LLM first token">
+          <rect x="10" y="16" width="235" height="74" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="127" y="40" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Retrieval Pipeline (~200–400ms p95)</text>
+          <text x="127" y="59" text-anchor="middle" fill="var(--text-muted)" font-size="11">Embed + Vector/BM25 + ACL + Rerank</text>
+          <text x="127" y="76" text-anchor="middle" fill="var(--accent-text)" font-size="11" font-weight="600">Target: &lt; 300ms p95</text>
+
+          <text x="262" y="57" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">+</text>
+
+          <rect x="279" y="16" width="210" height="74" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="384" y="40" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">LLM First Token</text>
+          <text x="384" y="59" text-anchor="middle" fill="var(--text-muted)" font-size="11">Prompt prefill + token #1</text>
+          <text x="384" y="76" text-anchor="middle" fill="var(--text-muted)" font-size="11">~500ms – 1.0s</text>
+
+          <text x="506" y="57" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">=</text>
+
+          <rect x="524" y="16" width="166" height="74" rx="10" fill="var(--success-soft)" stroke="var(--success)" />
+          <text x="607" y="45" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Total TTFT</text>
+          <text x="607" y="67" text-anchor="middle" fill="var(--success)" font-size="13" font-weight="700">&lt; 1.5s</text>
+        </svg>
+        <figcaption>Budgeting TTFT forces the entire retrieval pipeline under 300ms (p95).</figcaption>
+      </figure>
+
+      <h3>QPS — Think "Peak, Not Average"</h3>
+      <p>Even 20,000 agents + a customer portal doing <code>500k queries/day</code> averages only <strong>~6 QPS</strong> (<code>500,000 / 86,400</code>), but Monday-morning bursts hit <strong>~30–50 QPS</strong>. QPS multiplies GPU concurrency (embedding, reranking, LLM) and sharded fan-out (<code>1 query &rarr; N shards</code>).</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>Locked-In Target</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Corpus</strong></td><td>10M docs</td><td>Master legal/policy rules + individual customer policies</td></tr>
+            <tr><td><strong>Freshness</strong></td><td>Daily batch updates</td><td>New, renewed, and amended policies</td></tr>
+            <tr><td><strong>Security</strong></td><td>Strict document-level ACLs</td><td>Zero leakage across customers, agents, or roles</td></tr>
+            <tr><td><strong>Traffic &amp; Latency</strong></td><td>50 peak QPS • p95 &lt; 300ms • TTFT &lt; 1.5s</td><td>Sized for Monday-morning bursts</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>1. Back-of-the-Envelope Scale &amp; Domain Deduplication</h2>
+      <h3>Vector RAM Math (100M Chunks × 768-dim float32)</h3>
+      <pre><code>Per vector:  768 × 4 bytes = 3,072 bytes ≈ 3 KB
+Raw vectors: 10^8 × 3 KB   = 3 × 10^8 KB = ~300 GB   (10^6 KB = 1 GB, 10^9 KB = 1 TB — not 30 TB!)
+With HNSW (~1.5–2×) + 2× HA replicas: ~1 TB RAM uncompressed
+With int8 quantization (4× drop):     ~75 GB raw</code></pre>
+
+      <h3>Domain Insight: Separate Master Rules from Customer Policies</h3>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Master Policy Forms &amp; Legal Rules</h4>
+          <p><strong>~10k–100k docs</strong>, long legal text, <strong>shared</strong> across millions of customers. Embed each master rulebook <strong>once</strong>.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Customer Policy Docs</h4>
+          <p><strong>~10M docs</strong> (declarations, endorsements, riders, claims), shorter, <strong>strictly private</strong>. Link to rulebooks via <code>master_form_id</code>.</p>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Impact of Deduplication</div>
+        Instead of embedding the same 40-page boilerplate 10M times (which wastes ~90% of RAM and floods top-k results with duplicates), deduplication shrinks our active search corpus from ~100M chunks down to <strong>~30M–50M chunks (~40M)</strong>.
+      </div>
+
+      <h2>2. Document Structure, Chunking &amp; Temporal Metadata</h2>
+      <h3>Three Chunking Failure Modes &amp; Fixes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Failure Mode</th>
+              <th>What Breaks</th>
+              <th>Production Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Orphaned Clauses</strong></td>
+              <td><em>"The waiting period is 30 days."</em> loses its subject</td>
+              <td><strong>Structure-aware chunking</strong> (headings/clauses) + <strong>breadcrumb prefixing</strong> (<code>[Auto Form CA-2026 | Sec 4.2: Exclusions]</code>) before embedding</td>
+            </tr>
+            <tr>
+              <td><strong>Broken Tables</strong></td>
+              <td>Deductible/coverage grids turn into text soup</td>
+              <td>Extract tables intact (Markdown or row-wise with repeated headers); never split mid-table</td>
+            </tr>
+            <tr>
+              <td><strong>Missing Exceptions</strong></td>
+              <td><em>"However, this exclusion does not apply if..."</em> sits 2 paragraphs below</td>
+              <td><strong>Parent–Child (Small-to-Big)</strong>: embed small child (~250–400 tokens) for sharp matching; pass parent section (~1,000–1,500 tokens) to LLM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Insurance Metadata Schema</h3>
+      <div class="callout callout-warn">
+        <div class="callout-title">Metadata Traps: Drop <code>author</code>, Never Rely on <code>creation_date</code> Alone</div>
+        <code>author</code> is rarely useful (policies are system-generated). Worse, <code>creation_date</code> alone fails in insurance: a claim filed today for a <strong>2023 accident</strong> must retrieve the <strong>2023 rulebook</strong>, not the 2026 one—never overwrite old rules in-place.
+      </div>
+
+      <pre><code>{
+  // Linking &amp; Domain
+  doc_type: "master_rule" | "policy_schedule" | "endorsement",
+  policy_id: "POL-88291",
+  master_form_id: "CA-2026-v3",   // Links customer policy → governing rulebook
+  product_line: "auto",
+  jurisdiction: "CA",
+
+  // Temporal &amp; Versioning
+  effective_from: "2026-01-01",
+  effective_to: "2027-01-01",
+  version: 3,
+  status: "active" | "superseded",
+  ingested_at: "2026-12-02T02:00:00Z",
+
+  // Access Control (ABAC / Group Indirection)
+  agency_id: "west-12",
+  visibility: "private" | "policyholders" | "agents"
+}</code></pre>
+
+      <h2>3. Indexing, Hybrid Search &amp; Cluster Sizing (40M Chunks)</h2>
+      <p>Combine <strong>BM25</strong> (exact IDs/clauses like <code>POL-88291</code>, <code>Section 4.2(b)</code>) + <strong>Dense Vectors</strong> (paraphrases like <em>"tree on garage"</em> &harr; <em>"falling objects damaging appurtenant structures"</em>). <em>(See <a href="scaling-vector-search.html">Scaling Vector Search</a> for the full 4-lever mental model.)</em></p>
+
+      <h3>Index Choice: HNSW + <code>int8</code> vs. DiskANN</h3>
+      <ul>
+        <li>At ~40M deduplicated chunks (768-dim): raw <code>float32</code> is <code>~120 GB</code>, while <strong><code>int8</code> scalar quantization</strong> drops vectors 4× to <strong>~30 GB</strong> (~60–80 GB with HNSW edges).</li>
+        <li><strong>Why HNSW + <code>int8</code> + SSD <code>float32</code> rescore wins here:</strong> Fits comfortably in RAM across 2–4 standard nodes with faster latency (~15–25ms) and cleaner metadata filtering.</li>
+        <li><strong>Rule of thumb:</strong> <code>&lt; 100 GB</code> compressed &rarr; <strong>HNSW + <code>int8</code> in RAM</strong>. <code>&gt; 300 GB</code> compressed (100M–1B+ chunks) &rarr; <strong>DiskANN / mmap on NVMe</strong>.</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Cluster Layer</th>
+              <th>Sizing / Placement</th>
+              <th>Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Unified Hybrid Engine</strong></td><td>OpenSearch / Vespa / Qdrant</td><td>BM25 + Vectors + metadata bitsets in one atomic daily refresh path</td></tr>
+            <tr><td><strong>Sharding</strong></td><td>4 shards (10M chunks/shard)</td><td>~15–20 GB (<code>int8</code> HNSW) + ~5–10 GB (BM25 + bitsets) = <strong>~25–30 GB RAM/shard</strong></td></tr>
+            <tr><td><strong>Replication</strong></td><td>2 replicas (4–8 nodes total)</td><td>High availability + handles 50 peak QPS in &lt; 50ms</td></tr>
+            <tr><td><strong>Document Store</strong></td><td>S3 (raw PDFs) + Postgres/DynamoDB (parents)</td><td>Keeps heavy payloads out of hot search RAM</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>4. Permissions &amp; ACLs at 40M-Chunk Scale</h2>
+      <p>Suppose <code>customer_123</code> can only see <strong>20 out of 40M chunks</strong> (0.00005%). <em>(Full 3-layer mental model in <a href="rag-permissions-rbac.html">RAG Permissions (RBAC)</a>.)</em></p>
+      <ul>
+        <li><strong>Why post-filtering fails:</strong> Global top-50 hits belong to other users &rarr; dropped &rarr; <strong>0 results</strong>.</li>
+        <li><strong>Why baked-in <code>allowed_users</code> fails:</strong> Heavy per-chunk filtering plus <strong>re-index storms &amp; revocation lag</strong> when an agent quits.</li>
+        <li><strong>Solution:</strong>
+          <ol>
+            <li><strong>Adaptive Filtered ANN:</strong> Evaluate ACL bitmap first (~1–2ms); brute-force tiny sets (&lt; 1ms, 100% recall) or check bitmap per HNSW hop for large sets.</li>
+            <li><strong>ABAC / Group Indirection:</strong> Stamp stable attributes (<code>policy_id</code>, <code>agency_id</code>, <code>master_form_id</code>) and resolve caller permissions in IAM at query time (~5ms) &rarr; instant revocation in 1ms with 0 re-indexing.</li>
+            <li><strong>Defense-in-Depth Final Gate:</strong> Re-check real-time auth on the 5–8 fetched parent sections before building the LLM prompt.</li>
+          </ol>
+        </li>
+      </ul>
+
+      <h2>5. The Online Retrieval "Precision Funnel"</h2>
+      <p>Every high-quality RAG query pipeline trades <strong>speed for intelligence</strong> as the candidate list shrinks (~155–180ms total, well inside our 300ms budget):</p>
+
+      <figure class="diagram-box">
+        <svg viewBox="0 0 680 330" width="100%" style="max-width: 660px; height: auto;" role="img" aria-label="Retrieval Precision Funnel from 40M chunks down to 5-8 parent sections for the LLM">
+          <rect x="40" y="10" width="600" height="44" rx="8" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="340" y="29" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">40,000,000 chunks (Corpus)</text>
+          <text x="340" y="45" text-anchor="middle" fill="var(--text-muted)" font-size="11">Stage 0: Auth Filter + Query Embed (~20ms)</text>
+
+          <line x1="340" y1="54" x2="340" y2="72" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="335,70 340,78 345,70" fill="var(--accent)" />
+
+          <rect x="95" y="78" width="490" height="48" rx="8" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="340" y="98" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">~100 candidates (Stage 1: Fast Recall, ~40ms)</text>
+          <text x="340" y="115" text-anchor="middle" fill="var(--text-muted)" font-size="11">BM25 top-50 + Dense top-50 in parallel → Fuse via RRF (~1ms) → top 40</text>
+
+          <line x1="340" y1="126" x2="340" y2="144" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="335,142 340,150 345,142" fill="var(--accent)" />
+
+          <rect x="150" y="150" width="380" height="48" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="340" y="170" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">~40 candidates (Stage 2: Deep Precision, ~80ms)</text>
+          <text x="340" y="187" text-anchor="middle" fill="var(--text-muted)" font-size="11">Cross-Encoder Reranker on GPU → keep top 5–8 chunks</text>
+
+          <line x1="340" y1="198" x2="340" y2="216" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="335,214 340,222 345,214" fill="var(--accent)" />
+
+          <rect x="205" y="222" width="270" height="46" rx="8" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="340" y="242" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">5–8 parent sections (~15ms)</text>
+          <text x="340" y="258" text-anchor="middle" fill="var(--text-muted)" font-size="11">Parent Expansion + Final ACL Gate (~4k–8k tokens)</text>
+
+          <line x1="340" y1="268" x2="340" y2="284" stroke="var(--success)" stroke-width="2" />
+          <polygon points="335,282 340,290 345,282" fill="var(--success)" />
+
+          <rect x="235" y="290" width="210" height="32" rx="8" fill="var(--success-soft)" stroke="var(--success)" />
+          <text x="340" y="310" text-anchor="middle" fill="var(--success)" font-size="13" font-weight="700">LLM → Grounded Citations</text>
+        </svg>
+        <figcaption>Total retrieval latency: ~155–180ms — safely inside the 300ms p95 budget.</figcaption>
+      </figure>
+
+      <h3>Three Core Funnel Mechanics</h3>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>1. RRF Fusion (Ranks, Not Raw Scores)</h4>
+          <p>BM25 (<code>18.4</code>) and cosine (<code>0.81</code>) aren't comparable. <code>score(d) = &Sigma; 1 / (60 + rank(d))</code> rewards chunks strong in both lists with zero calibration.</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. Bi-Encoder vs. Cross-Encoder</h4>
+          <p>Bi-encoders pre-compute fast Stage 1 recall; Cross-encoders read <code>[query + chunk]</code> together to catch subtle legal exceptions (rerank 30–50 on GPU in ~80ms).</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Focused Parent Assembly</h4>
+          <p>Pass <strong>5–8 deduplicated parents (~4k–8k tokens)</strong>—never 50 chunks, which inflate TTFT/cost and trigger <em>context rot ("Lost in the Middle")</em>.</p>
+        </div>
+      </div>
+
+      <h2>6. Active Recall Checkpoints</h2>
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why do 100M × 768 float32 vectors take ~300 GB raw (not 30 TB), and how does domain structure cut that further?</button>
+        <div class="recall-a">
+          <code>768 × 4B ≈ 3 KB</code>, so <code>10⁸ × 3 KB = 3 × 10⁸ KB = ~300 GB</code> (since <code>10⁶ KB = 1 GB</code>). Separating ~10k–100k shared Master Policy Forms from 10M private Customer Policies eliminates ~90% of boilerplate, shrinking the corpus to ~40M chunks.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">At 40M chunks, why choose HNSW + int8 in a unified hybrid cluster over DiskANN?</button>
+        <div class="recall-a">
+          <code>int8</code> shrinks 40M vectors from ~120 GB to <strong>~30 GB</strong> (~60–80 GB w/ graph), fitting comfortably in RAM across 4 shards × 2 replicas (~25–30 GB/shard) with faster ~15–25ms latency and cleaner filtered search. DiskANN wins above ~300 GB compressed.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why is creation_date alone a trap in insurance RAG metadata?</button>
+        <div class="recall-a">
+          Historical claims (e.g., a 2023 accident claimed today) must retrieve the rulebook active at the time of the incident. You need <code>effective_from</code>, <code>effective_to</code>, <code>version</code>, and <code>status</code> (<code>active</code> | <code>superseded</code>).
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why use RRF + GPU Cross-Encoder on ~40 candidates + 5–8 parent sections instead of sending 50 chunks to the LLM?</button>
+        <div class="recall-a">
+          RRF fuses incompatible BM25/dense scales cleanly; a GPU Cross-Encoder catches legal exceptions across ~40 chunks in ~80ms; and passing 5–8 focused parents (~4k–8k tokens) avoids higher TTFT/cost and <em>context rot ("Lost in the Middle")</em> from noisy near-miss clauses.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

@@ -13,6 +13,7 @@ Whenever the user asks to add content to their notes:
      - `<script src="../assets/note.js"></script>` before `</body>`
    - Keep the topbar (`<a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>` + `#theme-toggle`) and `<aside class="toc-sidebar"><ul id="toc-list" class="toc-list"></ul></aside>` intact.
 2. **Structure the content for fast revision** (do not just dump a wall of text):
+   - Keep multi-step walkthroughs or sequential parts of one topic inside **a single note** (using `<h2>` and `<h3>` headings so the sticky TOC indexes every step) rather than splitting each step into separate cards.
    - Start with a `.tldr-box` summarizing the core idea in 2–3 sentences.
    - Break sections cleanly with `<h2>` and `<h3>` (automatically indexed into the sticky Table of Contents).
    - Use visual components from `assets/style.css` wherever they improve clarity:
