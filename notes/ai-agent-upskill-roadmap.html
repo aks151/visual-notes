@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent Upskill: 3-Week Applied AI Curriculum — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">AI Agent Upskill</span>
+          <span class="status-badge status-to-review">To Review</span>
+          <span>Updated 2026-11-29</span>
+        </div>
+        <h1>AI Agent Upskill: 3-Week Applied AI Curriculum</h1>
+        <p class="note-subtitle">A structured 6-session roadmap from reliable LLM prompting and RAG to multi-agent coordination, evals, and production systems.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        This curriculum progresses in three layers: <strong>Week 1</strong> nails single-call reliability (prompting, structured outputs, tool use, and 10M-doc RAG); <strong>Week 2</strong> scales to autonomous single-agent loops and multi-agent memory/coordination; <strong>Week 3</strong> hardens systems for production with systematic evals, safety, caching, observability, and cost control.
+      </div>
+
+      <h2>Curriculum Progression</h2>
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 115" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="3-Week Applied AI Curriculum Progression">
+          <rect x="10" y="18" width="200" height="76" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="110" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Week 1: Foundations</text>
+          <text x="110" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Reliable Prompting</text>
+          <text x="110" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">Tool Use &amp; Scaled RAG</text>
+
+          <line x1="210" y1="56" x2="245" y2="56" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="245,51 255,56 245,61" fill="var(--accent)" />
+
+          <rect x="255" y="18" width="200" height="76" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="355" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Week 2: Agent Systems</text>
+          <text x="355" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Single-Agent Loops</text>
+          <text x="355" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">Multi-Agent &amp; Memory</text>
+
+          <line x1="455" y1="56" x2="490" y2="56" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="490,51 500,56 490,61" fill="var(--accent)" />
+
+          <rect x="500" y="18" width="190" height="76" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="595" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Week 3: Production</text>
+          <text x="595" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Evaluation &amp; Safety</text>
+          <text x="595" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">Cost, Caching, Observability</text>
+        </svg>
+        <figcaption>Source: Applied AI curriculum (arpitbhayani.me/applied-ai) — 6 sessions, 25 prototypes/demos, 7 system designs.</figcaption>
+      </figure>
+
+      <h2>Week 1: Prompting, Tools &amp; RAG</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Session 1 — Prompt LLMs Reliably</h4>
+          <p>Designing reliable prompts, preventing common LLM failures, and evaluating outputs systematically.</p>
+          <ul>
+            <li>Mental Model While Building Around LLMs</li>
+            <li>Chain-of-Thought &amp; Few-shot Prompting</li>
+            <li>Gotchas Using Structured Outputs</li>
+            <li>Prompt Failure Modes &amp; Drafting Reliable Prompts</li>
+            <li>Infrastructure Around Prompts</li>
+            <li>System One Models — Jev and Clairic</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 5</li>
+            <li><strong>Design:</strong> Fact Checking Agentic System</li>
+          </ul>
+        </div>
+
+        <div class="mini-card">
+          <h4>Session 2 — Tool Use and RAG</h4>
+          <p>Using tools and retrieval reliably at scale while improving retrieval quality and reducing hallucinations.</p>
+          <ul>
+            <li>Tool Use &amp; Tool Schema Design</li>
+            <li>Tool Infrastructure &amp; Production Gotchas</li>
+            <li>Hybrid Search &amp; Metadata Filtering</li>
+            <li>Re-ranking — Cross Encoders &amp; Bi-encoders</li>
+            <li>Query Rewriting &amp; Semantic Caching</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 6</li>
+            <li><strong>Design:</strong> RAG over 10M docs</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Week 2: Single &amp; Multi-Agent Architectures</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Session 1 — Single Agent Loops and Systems</h4>
+          <p>Core patterns behind how AI agents reason, plan, and act beyond single LLM calls.</p>
+          <ul>
+            <li>Anatomy of an Agent</li>
+            <li>Observe-Think-Act Loop &amp; ReAct Loop</li>
+            <li>Checkpoint and Resume</li>
+            <li>Human in the Loop</li>
+            <li>How Claude Code Works</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 6</li>
+            <li><strong>Design:</strong> Paper to Code Agent</li>
+          </ul>
+        </div>
+
+        <div class="mini-card">
+          <h4>Session 2 — Multi-Agent Systems and Memory</h4>
+          <p>How multiple agents collaborate, share memory, and coordinate reliably in complex production systems.</p>
+          <ul>
+            <li>Memory Architecture (Write &amp; Read Path)</li>
+            <li>Working Memory Management &amp; Budgeting</li>
+            <li>When, Why, and How — Multi-agent</li>
+            <li>Parallel Agents and Subagents</li>
+            <li>Orchestrator + Specialist Pattern</li>
+            <li>Multi-agent Task Decomposition &amp; Deadlocks</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 3</li>
+            <li><strong>Design:</strong> Incident Auto-remediation System</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Week 3: Evaluation, Safety &amp; Production Gotchas</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Session 1 — Evaluation, Safety, and Systems</h4>
+          <p>Systematic evaluation, performance measurement, and catching weaknesses before deployment.</p>
+          <ul>
+            <li>Why Evals and Good Evals</li>
+            <li>Scoring Methods and Pitfalls</li>
+            <li>Placing and Plugging Evals</li>
+            <li>Building an Eval Dataset</li>
+            <li>Exploratory and Adversarial Evals</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 3</li>
+            <li><strong>Design:</strong> AI Code Reviewer System</li>
+            <li><strong>Design:</strong> Self-Updating AI Doc + Externalized Platform</li>
+          </ul>
+        </div>
+
+        <div class="mini-card">
+          <h4>Session 2 — Production Gotchas and Systems</h4>
+          <p>Architectural patterns for scalable AI systems: reliability, cost, deployment, and observability.</p>
+          <ul>
+            <li>Self-evolving Agents</li>
+            <li>Prompt Caching &amp; Cost Efficiency Systems</li>
+            <li>Observability</li>
+            <li>Multi-agent Systems Prod Gotchas</li>
+            <li>Brainstorming Prod Gotchas in Usecases</li>
+            <li><strong>Prototypes &amp; Demos:</strong> 2</li>
+            <li><strong>Design:</strong> Natural Language Workflow Engine</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>System Design Case Studies Overview</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>System Design Problem</th>
+              <th>Core Focus</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>W1 S1</td>
+              <td>Fact Checking Agentic System</td>
+              <td>Reliable prompting, structured outputs, failure handling</td>
+            </tr>
+            <tr>
+              <td>W1 S2</td>
+              <td>RAG over 10M Docs</td>
+              <td>Hybrid search, metadata filtering, re-ranking, semantic caching</td>
+            </tr>
+            <tr>
+              <td>W2 S1</td>
+              <td>Paper to Code Agent</td>
+              <td>ReAct / Observe-Think-Act loop, checkpointing, human-in-the-loop</td>
+            </tr>
+            <tr>
+              <td>W2 S2</td>
+              <td>Incident Auto-remediation System</td>
+              <td>Orchestrator + specialist subagents, shared memory, deadlock avoidance</td>
+            </tr>
+            <tr>
+              <td>W3 S1</td>
+              <td>AI Code Reviewer &amp; Self-Updating AI Doc Platform</td>
+              <td>Eval datasets, scoring pitfalls, adversarial evals, safety gates</td>
+            </tr>
+            <tr>
+              <td>W3 S2</td>
+              <td>Natural Language Workflow Engine</td>
+              <td>Prompt caching, observability, cost efficiency, prod gotchas</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">How to use this roadmap</div>
+        As you study each topic (e.g., <em>Hybrid Search &amp; Re-ranking</em>, <em>Checkpoint &amp; Resume</em>, or <em>Orchestrator + Specialist Pattern</em>), dump your raw notes or questions here and ask your agent to spin up deep-dive notes linked under <strong>AI Agent Upskill</strong>.
+      </div>
+
+      <h2>Active Recall Checkpoints</h2>
+      <div class="recall-card">
+        <button class="recall-q" type="button">What are the two encoder types covered in Week 1 Session 2 for RAG re-ranking?</button>
+        <div class="recall-a">
+          <strong>Bi-encoders</strong> (fast vector similarity for initial retrieval) and <strong>Cross-encoders</strong> (slower, higher-accuracy pairwise scoring on top-k candidates during re-ranking).
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Which production reliability mechanisms are emphasized in Week 2 for long-running agents?</button>
+        <div class="recall-a">
+          <strong>Checkpoint and Resume</strong>, <strong>Human in the Loop</strong>, <strong>Working Memory Management &amp; Budgeting</strong>, and preventing <strong>Deadlocks in Multi-agent Systems</strong>.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

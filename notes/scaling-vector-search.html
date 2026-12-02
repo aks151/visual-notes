@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Permanent Mental Model for Scaling Vector Search — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">RAG</span>
+          <span class="subtopic-badge">Scaling Vector Search</span>
+          <span class="status-badge status-to-review">To Review</span>
+          <span>Updated 2026-12-02</span>
+        </div>
+        <h1>The Permanent Mental Model for Scaling Vector Search</h1>
+        <p class="note-subtitle">Every production vector engine (Qdrant, Vespa, OpenSearch, Milvus, Pinecone, pgvector) is built from just 4 levers.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        You can reason about any vector search architecture using 4 levers: <strong>(1) Index Algorithm</strong> (HNSW, IVF, DiskANN) to avoid <code>O(N)</code> scans, <strong>(2) Compression / Quantization</strong> (<code>int8</code>, binary, PQ + oversample-and-rescore) to fit in RAM, <strong>(3) Sharding &amp; Replication</strong> to scale past one machine, and <strong>(4) Unified vs. Split Storage</strong> while keeping large raw documents out of hot search RAM.
+      </div>
+
+      <h2>Lever 1: The Index Algorithm (Stop Scanning Every Vector)</h2>
+      <p>Brute-force search is <code>O(N)</code>. Approximate Nearest Neighbor (<strong>ANN</strong>) trades ~1–3% recall for 100×–1,000× speed across three algorithm families:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>Mental Picture</th>
+              <th>Pros</th>
+              <th>Cons</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>HNSW</strong> (graph)</td>
+              <td>Flights → highways → local streets (multi-layer graph)</td>
+              <td>Fastest (~10–30ms), highest recall (&gt;95%), great with live updates</td>
+              <td>RAM-hungry (~1.5–2× raw vector size due to graph edges)</td>
+            </tr>
+            <tr>
+              <td><strong>IVF</strong> (clusters)</td>
+              <td>Library aisles — cluster vectors, scan only closest ~30 buckets</td>
+              <td>Lower RAM than HNSW, simple</td>
+              <td>Slightly slower/lower recall at the top end; needs re-clustering if data drifts</td>
+            </tr>
+            <tr>
+              <td><strong>DiskANN</strong> (SSD graph)</td>
+              <td>Tiny compressed map in RAM, full graph &amp; vectors on fast NVMe SSD</td>
+              <td>5–10× cheaper RAM, scales to 100M–1B+</td>
+              <td>Slightly higher latency (~30–60ms)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Lever 2: Compression / Quantization (Shrink Each Vector)</h2>
+      <p>You don't need 32-bit floats just to find candidate neighbors:</p>
+
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4><code>int8</code> (Scalar Quantization)</h4>
+          <p>4 bytes → 1 byte (<strong>4× less RAM</strong>, ~1% recall loss). Almost always a free win.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Binary (1-bit)</h4>
+          <p><strong>32× less RAM</strong>, super fast bitwise distance, ~5–15% recall loss.</p>
+        </div>
+        <div class="mini-card">
+          <h4>PQ (Product Quantization)</h4>
+          <p>Splits vector into sub-chunks mapped to a small codebook (<strong>8–16× less RAM</strong>).</p>
+        </div>
+      </div>
+
+      <h3>Universal Production Trick: Oversample + Rescore</h3>
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 115" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="Oversample and Rescore pipeline: int8 RAM search to SSD float32 fetch to exact cosine rescore">
+          <rect x="10" y="18" width="205" height="74" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="112" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">1. Fast RAM Search</text>
+          <text x="112" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Search int8 / binary index</text>
+          <text x="112" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">Top 200 candidates (~15ms)</text>
+
+          <line x1="215" y1="55" x2="248" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="248,50 258,55 248,60" fill="var(--accent)" />
+
+          <rect x="258" y="18" width="200" height="74" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="358" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">2. Fetch Exact Vectors</text>
+          <text x="358" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Read float32 from SSD</text>
+          <text x="358" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">Only for those 200 IDs</text>
+
+          <line x1="458" y1="55" x2="491" y2="55" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="491,50 501,55 491,60" fill="var(--accent)" />
+
+          <rect x="501" y="18" width="189" height="74" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="595" y="42" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">3. Exact Rescore</text>
+          <text x="595" y="61" text-anchor="middle" fill="var(--text-muted)" font-size="11">Exact cosine similarity</text>
+          <text x="595" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="11">~99% quality at 1/4 RAM</text>
+        </svg>
+        <figcaption>Oversample in compressed RAM, then rescore with exact float32 vectors from disk.</figcaption>
+      </figure>
+
+      <h2>Lever 3: Sharding &amp; Replication (Scale Past 1 Machine)</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Sharding (Horizontal Split)</h4>
+          <p>Splits data across machines (e.g., 50M chunks ÷ 4 shards = 12.5M/shard). Queries fan out in parallel and merge results.</p>
+          <p style="margin-top: 0.45rem;"><strong>Bonus:</strong> Routing by a key like <code>product_line</code> or <code>jurisdiction</code> lets queries hit just 1 shard instead of all 4.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Replication (Availability &amp; QPS)</h4>
+          <p>Copies each shard (e.g., 2 replicas) to survive node failures (HA) and scale read throughput (higher QPS).</p>
+        </div>
+      </div>
+
+      <h2>Lever 4: Unified vs. Split Storage</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Architecture</th>
+              <th>Examples</th>
+              <th>Tradeoff</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Unified Engine</strong></td>
+              <td>OpenSearch, Vespa, Qdrant (with BM25/sparse)</td>
+              <td>Vector + BM25 + filterable metadata live together. Easier daily syncs and atomic ACL enforcement.</td>
+            </tr>
+            <tr>
+              <td><strong>Split Engines</strong></td>
+              <td>Elasticsearch (BM25) + dedicated Vector DB</td>
+              <td>Best-of-breed tuning per engine, but introduces dual-write sync headaches (updated in one index, stale in the other).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Keep the Document Store Separate!</div>
+        Never bloat hot search RAM with 40-page PDFs or huge parent chunks. Keep raw PDFs in object storage (<code>S3</code>) and parent sections/metadata in a cheap document/KV store (<code>Postgres</code> / <code>DynamoDB</code> / <code>S3</code>), storing only the small searchable chunk + pointers in the vector engine.
+      </div>
+
+      <h2>Active Recall Checkpoints</h2>
+      <div class="recall-card">
+        <button class="recall-q" type="button">When should you choose DiskANN over HNSW?</button>
+        <div class="recall-a">
+          When your dataset scales to <strong>100M–1B+ vectors</strong> and HNSW's RAM overhead (~1.5–2× raw vectors) becomes too expensive. DiskANN keeps a tiny compressed map in RAM and the full graph on fast NVMe SSD for 5–10× cheaper RAM at ~30–60ms latency.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">How does Oversample + Rescore achieve ~99% float32 quality at 1/4 the RAM?</button>
+        <div class="recall-a">
+          Search the compressed <code>int8</code> (or binary) index in RAM to fetch the top ~200 candidates in ~15ms, then read the exact <code>float32</code> vectors from SSD for only those 200 IDs and recompute exact cosine similarity.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why shouldn't you store full PDFs or large parent chunks inside the vector search engine?</button>
+        <div class="recall-a">
+          It bloats expensive hot search RAM. Store raw PDFs in <code>S3</code> and parent chunks/metadata in <code>Postgres</code>/<code>DynamoDB</code>/<code>S3</code>, keeping only the small searchable chunk and pointer IDs in the search engine.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

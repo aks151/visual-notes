@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visual Notes — Index</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <script src="assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Visual Notes</span>
+      </a>
+      <div class="topbar-actions">
+        <span id="note-count" style="font-size: 0.82rem; color: var(--text-muted);"></span>
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="home-container">
+    <section class="hero">
+      <h1>Knowledge &amp; Revision Index</h1>
+      <p>Dump raw material to your agent to turn it into structured, visual notes. Press <kbd>/</kbd> to search.</p>
+    </section>
+
+    <section class="controls" aria-label="Filter notes">
+      <div class="search-row">
+        <div class="search-wrap">
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search by title, topic, summary, or #tag..."
+            autocomplete="off"
+          />
+          <span class="kbd-hint">/</span>
+        </div>
+        <select id="status-filter" class="status-select" aria-label="Filter by revision status">
+          <option value="all">All Statuses</option>
+          <option value="to-review">To Review</option>
+          <option value="learning">Learning</option>
+          <option value="solid">Solid</option>
+        </select>
+      </div>
+      <div id="topic-filters" class="filter-bar" role="group" aria-label="Filter by topic"></div>
+      <div id="subtopic-filters" class="filter-bar subfilter-bar" role="group" aria-label="Filter by subsection" hidden></div>
+    </section>
+
+    <section id="notes-grid" class="notes-grid" aria-live="polite"></section>
+  </main>
+
+  <script src="notes-data.js"></script>
+  <script src="assets/home.js"></script>
+</body>
+</html>

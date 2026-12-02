@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Evals: The 4 Pillars for FDE &amp; Applied AI — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">Agent Evals</span>
+          <span class="status-badge status-to-review">To Review</span>
+          <span>Updated 2026-11-29</span>
+        </div>
+        <h1>Agent Evals: The 4 Pillars for FDE &amp; Applied AI</h1>
+        <p class="note-subtitle">Turning messy, non-deterministic agent prototypes in customer environments into measurable, shippable systems.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        Interviewers for FDE and Applied AI roles care about <em>evaluation discipline</em>, not memorized academic benchmarks. Start with manual error analysis on 20–30 real tasks, grade end states and path invariants rather than exact tool sequences, default to deterministic code graders before LLM judges, and close the loop with an offline-to-online flywheel.
+      </div>
+
+      <h2>1. The Core Mental Model</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Error Analysis Before Metrics</h4>
+          <p>Never start with generic metrics like "helpfulness" or "coherence." Collect 20–30 realistic tasks, read the traces manually, group real failure modes, and build evals for how your system actually breaks.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Outcomes + Invariants (Not Exact Paths)</h4>
+          <p>Agents rarely take the exact same trajectory twice. Grade the <strong>end state</strong> (DB updated, right answer) and enforce <strong>path invariants</strong> (e.g., never <code>issue_refund</code> before <code>check_policy</code>, never leak PII).</p>
+        </div>
+        <div class="mini-card">
+          <h4>Reliability: <code>pass@k</code> vs. <code>pass^k</code></h4>
+          <p><strong><code>pass@k</code></strong>: succeeds at least once in <em>k</em> tries (great for coding/search with a verifier).<br /><strong><code>pass^k</code></strong>: succeeds on <em>all k</em> tries (critical for customer-facing agents; run 3–5 trials to expose flakiness).</p>
+        </div>
+      </div>
+
+      <h2>2. The Grader Hierarchy</h2>
+      <p>Default to the simplest, most deterministic grader that can catch the failure; only escalate to LLMs or humans when necessary.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Grader Type</th>
+              <th>Best Used For</th>
+              <th>Key Best Practices</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Code / Deterministic</strong></td>
+              <td>Schema validation, tool-call arguments, sandbox end-state checks, latency/cost budgets, PII/safety rules</td>
+              <td>Treat safety and policy checks as <strong>binary pass/fail release gates</strong>, never averages to trade off against speed.</td>
+            </tr>
+            <tr>
+              <td><strong>LLM-as-a-Judge</strong></td>
+              <td>Faithfulness/groundedness (RAG), tone, reasoning quality, nuanced rubric adherence</td>
+              <td>Prefer <strong>binary pass/fail</strong> over 1–5 Likert scales. Require a short rationale before the score for auditability.</td>
+            </tr>
+            <tr>
+              <td><strong>Human (SME) Review</strong></td>
+              <td>Bootstrapping golden datasets, high-stakes/regulated edge cases, auditing judge drift</td>
+              <td>Don't grade every PR with humans; use SMEs to <strong>calibrate your LLM judges</strong>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">The Judge Calibration Trap</div>
+        An LLM judge is only trustworthy as a release gate if you measure its agreement against a human-labeled calibration set. Watch out for style/verbosity bias across versions—a judge may pass a worse model simply because it prefers the new formatting. <strong>Re-calibrate whenever you change the judge model or prompt.</strong>
+      </div>
+
+      <h2>3. Offline vs. Online Evals (The FDE Flywheel)</h2>
+      <p>In customer deployments, evals are a continuous loop linking CI/CD and production observability:</p>
+
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 135" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="FDE Eval Flywheel: Offline CI Evals to Production Tracing to Sanitized Regression Suite">
+          <rect x="10" y="18" width="200" height="72" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="110" y="44" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">1. Offline Evals (CI)</text>
+          <text x="110" y="63" text-anchor="middle" fill="var(--text-muted)" font-size="11">Golden + edge + adversarial</text>
+          <text x="110" y="78" text-anchor="middle" fill="var(--text-muted)" font-size="11">DeepEval, Promptfoo</text>
+
+          <line x1="210" y1="54" x2="245" y2="54" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="245,49 255,54 245,59" fill="var(--accent)" />
+
+          <rect x="255" y="18" width="200" height="72" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="355" y="44" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">2. Online Tracing (Prod)</text>
+          <text x="355" y="63" text-anchor="middle" fill="var(--text-muted)" font-size="11">OTel spans + async scorers</text>
+          <text x="355" y="78" text-anchor="middle" fill="var(--text-muted)" font-size="11">Phoenix, Langfuse, Braintrust</text>
+
+          <line x1="455" y1="54" x2="490" y2="54" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="490,49 500,54 490,59" fill="var(--accent)" />
+
+          <rect x="500" y="18" width="190" height="72" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="595" y="44" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">3. Promote Failures</text>
+          <text x="595" y="63" text-anchor="middle" fill="var(--text-muted)" font-size="11">Strip PII/secrets from</text>
+          <text x="595" y="78" text-anchor="middle" fill="var(--text-muted)" font-size="11">bad traces → add to CI</text>
+
+          <path d="M 595 90 L 595 118 L 110 118 L 110 96" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5,4" />
+          <polygon points="105,98 110,88 115,98" fill="var(--accent)" />
+        </svg>
+        <figcaption>The #1 production habit: sanitize live failures and promote them directly into your offline regression suite.</figcaption>
+      </figure>
+
+      <ul>
+        <li><strong>Offline Evals (Pre-deploy / CI):</strong> Run your curated dataset (golden examples, edge cases, adversarial inputs) on every prompt, model, retriever, or tool change to catch regressions. Tools: <code>DeepEval</code>, <code>Promptfoo</code>.</li>
+        <li><strong>Online Evals &amp; Tracing (Production):</strong> Capture structured OpenTelemetry spans (every LLM call, retrieval chunk, and tool call) via <code>Arize Phoenix</code>, <code>Langfuse</code>, <code>Braintrust</code>, or <code>LangSmith</code>. Run lightweight async scorers on sampled live traffic to spot drift.</li>
+        <li><strong>The Flywheel:</strong> Whenever a live trace fails or a user gives negative feedback, strip secrets/PII and promote it directly into your offline regression suite.</li>
+      </ul>
+
+      <h2>4. Classic FDE / Applied AI Interview Scenarios</h2>
+      <p>Use these as active-recall drills—try answering each before revealing the breakdown:</p>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">1. "Our offline eval is 92%, but customers are complaining. Why?"</button>
+        <div class="recall-a">
+          <ul>
+            <li><strong>Dataset drift:</strong> Your offline test set no longer matches real production user distribution.</li>
+            <li><strong>Metric mismatch:</strong> You're grading fluency/helpfulness instead of actual end-to-end task completion.</li>
+            <li><strong>Unmeasured UX friction:</strong> Latency spikes, streaming stalls, or awkward handoffs aren't captured by accuracy scores.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">2. "Success rate dropped 8% overnight with no code changes. How do you debug?"</button>
+        <div class="recall-a">
+          <ol>
+            <li><strong>Re-run the fixed offline eval</strong> immediately to separate <em>upstream model/tool drift</em> (same inputs, worse outputs) from <em>live input distribution shift</em> (new user behaviors).</li>
+            <li><strong>Slice production traces</strong> by intent, tool call, and external dependency to pinpoint where the drop concentrates.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">3. "You have 1 week to stand up evals for a brand-new customer agent. What do you build?"</button>
+        <div class="recall-a">
+          <p>Skip complex academic benchmarks:</p>
+          <ol>
+            <li>Gather ~30 real customer tasks.</li>
+            <li>Set up a reproducible sandbox environment.</li>
+            <li>Write deterministic graders for end-state outcomes and safety/policy invariants.</li>
+            <li>Run multi-trial baselines (<code>pass^k</code>) to surface flakiness.</li>
+            <li>Spend a full day reading traces to build a concrete failure taxonomy.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">4. "How do you evaluate RAG separately from the agent?"</button>
+        <div class="recall-a">
+          Decouple <strong>Retrieval</strong> (<code>Recall@k</code>, <code>MRR</code>, context precision—did we fetch the right chunks?) from <strong>Generation</strong> (faithfulness / groundedness—did the model stick to the fetched chunks without hallucinating?).
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

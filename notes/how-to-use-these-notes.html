@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Your Visual Notes System Works — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">Meta</span>
+          <span class="status-badge status-solid">Solid</span>
+          <span>Updated 2026-11-29</span>
+        </div>
+        <h1>How Your Visual Notes System Works</h1>
+        <p class="note-subtitle">A quick reference for the workflow, layout components, and active-recall tools built into every note.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        Dump any raw text, links, transcripts, or code to your agent. The agent creates a structured HTML note under <code>notes/</code> and registers it in <code>notes-data.js</code> so it immediately appears on the visual homepage.
+      </div>
+
+      <h2>1. The Workflow</h2>
+      <figure class="diagram-box">
+        <svg viewBox="0 0 680 110" width="100%" style="max-width: 660px; height: auto;" role="img" aria-label="Workflow from raw dump to visual note to homepage index">
+          <rect x="10" y="20" width="180" height="66" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="100" y="48" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">1. Dump Raw Content</text>
+          <text x="100" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">Transcripts, docs, thoughts</text>
+
+          <line x1="190" y1="53" x2="240" y2="53" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="240,48 250,53 240,58" fill="var(--accent)" />
+
+          <rect x="250" y="20" width="180" height="66" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="340" y="48" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">2. Agent Structures It</text>
+          <text x="340" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">notes/&lt;slug&gt;.html</text>
+
+          <line x1="430" y1="53" x2="480" y2="53" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="480,48 490,53 480,58" fill="var(--accent)" />
+
+          <rect x="490" y="20" width="180" height="66" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="580" y="48" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">3. Revise Anytime</text>
+          <text x="580" y="68" text-anchor="middle" fill="var(--text-muted)" font-size="11">Search &amp; filter on index.html</text>
+        </svg>
+        <figcaption>Zero build step: works directly via file:// or any static server.</figcaption>
+      </figure>
+
+      <h2>2. Built-In Revision Components</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Auto Table of Contents</h4>
+          <p>Generated automatically on the right sidebar from every <code>&lt;h2&gt;</code> and <code>&lt;h3&gt;</code>.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Keyboard Shortcuts</h4>
+          <p>Press <code>/</code> on the homepage to search. Press <code>h</code> inside any note to jump back to the index.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Dark &amp; Light Mode</h4>
+          <p>Persisted in <code>localStorage</code> and synced across the homepage and every note.</p>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Tip: Revision Statuses</div>
+        Ask your agent to mark a note as <code>to-review</code>, <code>learning</code>, or <code>solid</code> in <code>notes-data.js</code> so you can filter by what needs attention.
+      </div>
+
+      <h2>3. Tables &amp; Code Blocks</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Role</th>
+              <th>Who Edits It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>index.html</code></td>
+              <td>Visual homepage &amp; search/filter UI</td>
+              <td>Rarely touched</td>
+            </tr>
+            <tr>
+              <td><code>notes-data.js</code></td>
+              <td>Registry of all notes</td>
+              <td>Agent appends entries</td>
+            </tr>
+            <tr>
+              <td><code>notes/*.html</code></td>
+              <td>Individual visual revision notes</td>
+              <td>Agent creates/updates</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><code>// Example prompt to your agent:
+"Add this to my notes under System Design with status learning:
+&lt;paste raw article, transcript, or rough notes&gt;"</code></pre>
+
+      <h2>4. Active Recall Checkpoints</h2>
+      <p>Click any question below to test yourself before revealing the answer:</p>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why does this repo use notes-data.js instead of notes.json?</button>
+        <div class="recall-a">
+          Browsers block <code>fetch()</code> on local <code>file://</code> URLs due to CORS. Loading <code>notes-data.js</code> via a <code>&lt;script&gt;</code> tag works both offline via <code>file://</code> and over HTTP.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Which two files does an agent update when adding a new note?</button>
+        <div class="recall-a">
+          1) Create the new note HTML file under <code>notes/&lt;slug&gt;.html</code>, and 2) append its metadata object to <code>window.NOTES_DATA</code> in <code>notes-data.js</code>.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>
