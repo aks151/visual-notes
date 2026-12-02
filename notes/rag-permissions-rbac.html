@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Permanent Mental Model for Permissions (ACLs) in RAG — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">RAG</span>
+          <span class="subtopic-badge">RAG Permissions (RBAC)</span>
+          <span class="status-badge status-to-review">To Review</span>
+          <span>Updated 2026-12-02</span>
+        </div>
+        <h1>The Permanent Mental Model for Permissions (ACLs) in RAG</h1>
+        <p class="note-subtitle">Every secure enterprise RAG system solves 3 separate questions—never mix them up.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        Secure RAG comes down to three decoupled layers: <strong>(1) WHERE to filter</strong> using Adaptive Filtered ANN (bitmap first, then brute-force tiny sets or bitmap-checked HNSW for large sets), <strong>(2) WHAT to stamp</strong> using stable ABAC/group indirection instead of volatile user IDs, and <strong>(3) Defense-in-Depth</strong> with a real-time auth gate before text ever enters the LLM prompt.
+      </div>
+
+      <h2>1. WHERE to Filter (Search Mechanics)</h2>
+      <div class="callout callout-warn">
+        <div class="callout-title">Never Use Pure Post-Filtering</div>
+        Running ANN first and filtering afterward drops recall to <strong>0</strong> for narrow permissions (e.g., if none of the global top-k vectors belong to the caller).
+      </div>
+
+      <p>Use <strong>Adaptive Filtered ANN</strong> (built into Qdrant, Vespa, OpenSearch, and Milvus):</p>
+
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 185" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="Adaptive Filtered ANN flow from ACL bitmap to brute-force or filtered HNSW">
+          <rect x="200" y="10" width="300" height="54" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="350" y="33" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">1. Evaluate ACL Filter (Inverted Index)</text>
+          <text x="350" y="51" text-anchor="middle" fill="var(--text-muted)" font-size="11">Produces bitmap of allowed chunks (~1–2ms)</text>
+
+          <line x1="280" y1="64" x2="170" y2="104" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="168,99 162,107 173,108" fill="var(--accent)" />
+
+          <line x1="420" y1="64" x2="530" y2="104" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="527,108 538,107 532,99" fill="var(--accent)" />
+
+          <rect x="15" y="108" width="310" height="68" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="170" y="130" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Tiny Allowed Set (e.g. 20 chunks)</text>
+          <text x="170" y="148" text-anchor="middle" fill="var(--text-muted)" font-size="11">Skip HNSW graph &amp; brute-force those 20</text>
+          <text x="170" y="164" text-anchor="middle" fill="var(--success)" font-size="11" font-weight="600">&lt; 1ms • 100% exact recall</text>
+
+          <rect x="375" y="108" width="310" height="68" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="530" y="130" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700">Large Allowed Set (e.g. 10M chunks)</text>
+          <text x="530" y="148" text-anchor="middle" fill="var(--text-muted)" font-size="11">Walk HNSW graph checking bitmap at each hop</text>
+          <text x="530" y="164" text-anchor="middle" fill="var(--text-muted)" font-size="11">Returns only allowed neighbors</text>
+        </svg>
+        <figcaption>Adaptive Filtered ANN chooses exact brute-force or bitmap-constrained graph traversal based on allowed set cardinality.</figcaption>
+      </figure>
+
+      <h2>2. WHAT to Stamp on the Chunk (Indirection, Not User IDs)</h2>
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>Bad: Volatile User IDs</h4>
+          <p><code>allowed_users: ["customer_123", "agent_42", "manager_9"]</code></p>
+          <p style="margin-top: 0.4rem;">Every org/team change triggers massive vector re-indexing across millions of chunks.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Good: ABAC / Group Indirection</h4>
+          <p>Stamp chunks with <strong>stable document attributes</strong> that rarely change, and resolve caller permissions dynamically at query time via Auth / IAM (~5ms).</p>
+        </div>
+      </div>
+
+      <pre><code>// Chunk metadata stamps (stable, rarely change):
+Policy chunk:      { policy_id: "POL-88291", agency_id: "west-12", visibility: "private" }
+Master rule chunk: { master_form_id: "CA-2026-v3", visibility: "policyholders" }
+
+// Query-time IAM resolution (~5ms) → security filter:
+customer_123 → policy_id IN ["POL-88291"] OR master_form_id IN ["CA-2026-v3"]
+agent_42     → agency_id IN ["west-12"] OR visibility == "agents"
+
+// Instant revocation:
+// When agent_42 quits → remove from "west-12" in IAM in 1ms → 0 chunks re-indexed.</code></pre>
+
+      <h2>3. Defense-in-Depth (The Final Gate)</h2>
+      <div class="callout callout-tip">
+        <div class="callout-title">Golden Rule: Never Ask the LLM to Enforce Permissions</div>
+        Never rely on system prompt instructions like <em>"don't reveal if unauthorized."</em> <strong>Unauthorized text must never enter the LLM prompt.</strong>
+      </div>
+
+      <p>When fetching the full parent section from Postgres or S3 right before assembling the prompt, run <strong>one final real-time auth check</strong> on those ~5–10 document IDs. Even if the search index is a few hours behind an ownership transfer, the final gate blocks any leak.</p>
+
+      <h2>Active Recall Checkpoints</h2>
+      <div class="recall-card">
+        <button class="recall-q" type="button">How does Adaptive Filtered ANN handle a user who only has access to 20 chunks out of 10M?</button>
+        <div class="recall-a">
+          It evaluates the ACL filter against the inverted index first (~1–2ms), sees the tiny bitmap (20 chunks), skips the HNSW graph entirely, and brute-forces just those 20 chunks—achieving <strong>&lt; 1ms</strong> latency and <strong>100% exact recall</strong>.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">Why shouldn't you stamp <code>allowed_users</code> directly on vector chunks?</button>
+        <div class="recall-a">
+          User/team memberships change frequently, which would force massive re-indexing. Instead, stamp stable document attributes (like <code>policy_id</code>, <code>agency_id</code>, <code>visibility</code>) and resolve the caller's allowed attributes in IAM at query time (~5ms).
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">What does the final defense-in-depth gate protect against?</button>
+        <div class="recall-a">
+          Index propagation lag (e.g., recent ownership transfers or revocations). Checking real-time auth on the ~5–10 parent doc IDs fetched from Postgres/S3 ensures unauthorized text never enters the LLM prompt.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

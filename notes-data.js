@@ -14,6 +14,16 @@
  */
 window.NOTES_DATA = [
   {
+    title: "The Permanent Mental Model for Permissions (ACLs) in RAG",
+    topic: "RAG",
+    subtopic: "RAG Permissions (RBAC)",
+    status: "to-review",
+    summary: "Solve secure enterprise RAG via Adaptive Filtered ANN, stable ABAC/group indirection instead of user IDs, and a real-time defense-in-depth auth gate before the LLM prompt.",
+    tags: ["rbac", "acl", "abac", "filtered-ann", "rag"],
+    path: "notes/rag-permissions-rbac.html",
+    updated: "2026-12-02"
+  },
+  {
     title: "The Permanent Mental Model for Scaling Vector Search",
     topic: "RAG",
     subtopic: "Scaling Vector Search",
