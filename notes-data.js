@@ -18,10 +18,10 @@ window.NOTES_DATA = [
     topic: "RAG",
     subtopic: "Designing RAG for 10M Docs (Insurance)",
     status: "learning",
-    summary: "End-to-end architecture: TTFT & peak QPS targets, 100M→40M deduplication, legal chunking & temporal metadata, 4-8 node hybrid cluster, RBAC ACLs, and the 4-stage retrieval funnel.",
-    tags: ["rag", "insurance", "10m-docs", "system-design", "architecture"],
+    summary: "Complete 7-layer architecture: TTFT/QPS targets, 100M→40M deduplication, legal chunking & temporal versioning, hybrid cluster sizing, ACLs, retrieval funnel, daily refresh, 4-layer grounding, and Retrieval vs. Generation evals.",
+    tags: ["rag", "insurance", "10m-docs", "system-design", "architecture", "guardrails", "evals"],
     path: "notes/rag-10m-insurance-design.html",
-    updated: "2026-12-02"
+    updated: "2026-12-04"
   },
   {
     title: "The Permanent Mental Model for Permissions (ACLs) in RAG",

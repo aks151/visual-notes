@@ -24,15 +24,15 @@
           <span class="topic-badge">RAG</span>
           <span class="subtopic-badge">Designing RAG for 10M Docs (Insurance)</span>
           <span class="status-badge status-learning">Learning</span>
-          <span>Updated 2026-12-02</span>
+          <span>Updated 2026-12-04</span>
         </div>
         <h1>Designing RAG for 10M Docs for an Insurance Company</h1>
-        <p class="note-subtitle">End-to-end architecture walkthrough: latency &amp; QPS budgets, scale math, domain deduplication, chunking, hybrid cluster sizing, ACLs, and the online retrieval funnel.</p>
+        <p class="note-subtitle">Complete 7-layer architecture walkthrough: latency &amp; QPS budgets, scale math, domain deduplication, chunking, hybrid cluster sizing, ACLs, retrieval funnel, daily refresh, grounded generation, and evals.</p>
       </header>
 
       <div class="tldr-box">
         <strong>TL;DR</strong>
-        Size for <strong>50 peak QPS</strong> and a <strong>&lt; 300ms p95 retrieval budget</strong> (to keep TTFT &lt; 1.5s). Deduplicating shared Master Policy Forms cuts 100M chunks down to <strong>~40M chunks</strong>, where <code>int8</code> HNSW + BM25 fits inside a <strong>4–8 node unified cluster</strong>. Enforce ACLs via <strong>Adaptive Filtered ANN + ABAC indirection</strong>, then run a <strong>4-stage Precision Funnel</strong> (~155–180ms total) to pass 5–8 focused parent sections to the LLM.
+        Size for <strong>50 peak QPS</strong> and a <strong>&lt; 300ms p95 retrieval budget</strong> (TTFT &lt; 1.5s). Deduplicating shared Master Policy Forms cuts 100M chunks to <strong>~40M chunks</strong>, where <code>int8</code> HNSW + BM25 fits in a <strong>4–8 node unified cluster</strong>. Enforce ACLs via <strong>Adaptive Filtered ANN + ABAC indirection</strong>, run a <strong>4-stage Precision Funnel</strong> (~160ms), refresh nightly with <strong>SHA-256 hashing + temporal versioning</strong> (never delete old rules), and prevent hallucinations with a <strong>4-layer grounding stack</strong> evaluated by splitting <strong>Retrieval vs. Generation</strong>.
       </div>
 
       <h2>0. Mental Model: Latency, QPS &amp; System Targets</h2>
@@ -261,7 +261,133 @@ With int8 quantization (4× drop):     ~75 GB raw</code></pre>
         </div>
       </div>
 
-      <h2>6. Active Recall Checkpoints</h2>
+      <h2>6. Offline Daily Refresh, Versioning &amp; Model Upgrades</h2>
+      <p>Every night, <strong>~50,000 new or amended policies</strong> arrive alongside occasional updates to Master Policy Forms. You never rebuild all 10M docs nightly—the ingestion pipeline must be <strong>incremental, idempotent, and historically safe</strong>.</p>
+
+      <figure class="diagram-box">
+        <svg viewBox="0 0 700 130" width="100%" style="max-width: 680px; height: auto;" role="img" aria-label="Offline daily incremental ingestion pipeline with SHA-256 diff, DLQ, and versioned upsert">
+          <rect x="8" y="16" width="115" height="62" rx="8" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="65" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Nightly Batch</text>
+          <text x="65" y="59" text-anchor="middle" fill="var(--text-muted)" font-size="10">~50k docs/night</text>
+
+          <line x1="123" y1="47" x2="145" y2="47" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="143,43 150,47 143,51" fill="var(--accent)" />
+
+          <rect x="150" y="16" width="132" height="62" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" />
+          <text x="216" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">SHA-256 Diff</text>
+          <text x="216" y="59" text-anchor="middle" fill="var(--text-muted)" font-size="10">Doc + Chunk hashes</text>
+
+          <line x1="282" y1="47" x2="304" y2="47" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="302,43 309,47 302,51" fill="var(--accent)" />
+
+          <rect x="309" y="16" width="142" height="62" rx="8" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="380" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Parse &amp; Embed</text>
+          <text x="380" y="59" text-anchor="middle" fill="var(--text-muted)" font-size="10">Structure + GPU batch</text>
+
+          <line x1="380" y1="78" x2="380" y2="96" stroke="var(--danger, #e5534b)" stroke-width="1.5" stroke-dasharray="3,3" />
+          <rect x="314" y="96" width="132" height="26" rx="6" fill="var(--surface-muted)" stroke="var(--border-strong)" />
+          <text x="380" y="113" text-anchor="middle" fill="var(--text-muted)" font-size="10">Bad PDFs → DLQ + Alert</text>
+
+          <line x1="451" y1="47" x2="473" y2="47" stroke="var(--accent)" stroke-width="2" />
+          <polygon points="471,43 478,47 471,51" fill="var(--accent)" />
+
+          <rect x="478" y="16" width="212" height="62" rx="8" fill="var(--success-soft)" stroke="var(--success)" />
+          <text x="584" y="39" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Atomic Versioned Write</text>
+          <text x="584" y="55" text-anchor="middle" fill="var(--text-muted)" font-size="10">Upsert v(N+1) → Delete &lt; v(N+1)</text>
+          <text x="584" y="69" text-anchor="middle" fill="var(--success)" font-size="10" font-weight="600">Zero ghost chunks</text>
+        </svg>
+        <figcaption>Incremental nightly refresh skips unchanged content, isolates bad PDFs in a DLQ, and eliminates ghost chunks atomically.</figcaption>
+      </figure>
+
+      <div class="cards-grid">
+        <div class="mini-card">
+          <h4>1. Two-Level Hashing</h4>
+          <p><strong>Doc-level SHA-256</strong> skips unchanged PDFs completely (zero parse/embed). <strong>Chunk-level SHA-256</strong> skips re-embedding untouched sections when only 1 page changes.</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. Eliminating "Ghost Chunks"</h4>
+          <p>If an amended policy shrinks from 10 chunks to 8, naive upserts leave old chunks 8–9 behind. Fix: stamp <code>ingest_version</code>, upsert <code>v(N+1)</code>, then <code>DELETE WHERE doc_id = X AND ingest_version &lt; N+1</code>.</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Resilience &amp; Model Upgrades</h4>
+          <p>Route corrupted PDFs to a <strong>Dead Letter Queue (DLQ)</strong> so 5 broken files don't block 49,995 updates. When upgrading the embedding model, use a <strong>Blue/Green index rebuild + alias swap</strong> (never mix vectors from two models).</p>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <div class="callout-title">Never Hard-Delete Superseded Master Rules (Temporal Versioning)</div>
+        If a customer had an accident in <strong>Nov 2025</strong> (under <code>CA-2025-v3</code>) and files a claim in <strong>Mar 2026</strong> (after <code>CA-2026-v4</code> launched), the claim is legally governed by <code>v3</code>. Never delete <code>v3</code>—flip its metadata to <code>status: "superseded"</code> and <code>effective_to: "2025-12-31"</code>. Default queries filter <code>status == "active"</code>; policy-linked or historical queries filter by <code>master_form_id</code> or <code>effective_from &lt;= incident_date &lt;= effective_to</code>.
+      </div>
+
+      <h2>7. Grounded Generation, Guardrails &amp; Evaluation</h2>
+      <p>In insurance, a hallucinated <em>"Yes, your basement flood is covered!"</em> is a legal liability. Never rely on prompt wording alone—enforce grounding in <strong>4 layers</strong> and debug failures by splitting <strong>Retrieval vs. Generation</strong>.</p>
+
+      <h3>4-Layer Grounded Generation Stack</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Layer</th>
+              <th>Mechanism</th>
+              <th>What It Prevents</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Confidence Gate</strong></td>
+              <td>Check top Cross-Encoder reranker score <em>before</em> calling the LLM; if below threshold, return safe abstention</td>
+              <td>Hallucinations when the corpus has no relevant clause</td>
+            </tr>
+            <tr>
+              <td><strong>2. Strict Prompt + Citations</strong></td>
+              <td>Temperature <code>0.0–0.1</code>; require inline <code>[doc_id &sect;section]</code> per claim; quote &amp; flag conflicting clauses</td>
+              <td>Speculation, ungrounded summaries, silently resolving rider vs. exclusion conflicts</td>
+            </tr>
+            <tr>
+              <td><strong>3. Deterministic Verifier</strong></td>
+              <td>Fast regex/code check (&lt; 5ms) confirming every cited ID exists in the retrieved parent chunks</td>
+              <td>Fabricated or misattributed section citations</td>
+            </tr>
+            <tr>
+              <td><strong>4. Compliance Audit Log</strong></td>
+              <td>Persist <code>(user_id, query, retrieved_chunk_ids, model_version, answer)</code></td>
+              <td>Un-auditable coverage statements; enables offline error analysis</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The #1 RAG Debugging Rule: Split Retrieval vs. Generation Evals</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Failure Class</th>
+              <th>Root Cause</th>
+              <th>How to Measure</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Retrieval Failure</strong><br /><em>("Wrong pages handed to LLM")</em></td>
+              <td>Missing clause, stale version, bad chunking, ACL dropped it, weak BM25/dense rank</td>
+              <td><strong>Offline, deterministic (no LLM):</strong> <code>Recall@k</code> (did the right clause make it in?) &amp; <code>MRR / NDCG@k</code> (was it ranked at the top?)</td>
+            </tr>
+            <tr>
+              <td><strong>Generation Failure</strong><br /><em>("Right page, wrong answer")</em></td>
+              <td>Ignored an exception, hallucinated a limit, misread a table, failed to abstain</td>
+              <td><strong>Golden Q&amp;A Set (LLM-as-a-judge + human spot-checks):</strong> <strong>Faithfulness</strong> (groundedness), <strong>Answer Correctness</strong>, <strong>Abstention Accuracy</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Why This Split Is a Superpower</div>
+        If end-to-end accuracy is 70%, measuring retrieval and generation separately tells you immediately whether to fix <strong>chunking / hybrid search / reranking</strong> or fix <strong>prompts / model / guardrails</strong>. <strong>Never tweak prompts to fix a retrieval bug.</strong>
+      </div>
+
+      <h2>8. Active Recall Checkpoints</h2>
       <div class="recall-card">
         <button class="recall-q" type="button">Why do 100M × 768 float32 vectors take ~300 GB raw (not 30 TB), and how does domain structure cut that further?</button>
         <div class="recall-a">
@@ -287,6 +413,20 @@ With int8 quantization (4× drop):     ~75 GB raw</code></pre>
         <button class="recall-q" type="button">Why use RRF + GPU Cross-Encoder on ~40 candidates + 5–8 parent sections instead of sending 50 chunks to the LLM?</button>
         <div class="recall-a">
           RRF fuses incompatible BM25/dense scales cleanly; a GPU Cross-Encoder catches legal exceptions across ~40 chunks in ~80ms; and passing 5–8 focused parents (~4k–8k tokens) avoids higher TTFT/cost and <em>context rot ("Lost in the Middle")</em> from noisy near-miss clauses.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">How do you prevent "ghost chunks" during incremental nightly updates, and why must you never hard-delete superseded master rules?</button>
+        <div class="recall-a">
+          Stamp every chunk with <code>ingest_version</code>: upsert all new chunks at <code>v(N+1)</code>, then run <code>DELETE WHERE doc_id = X AND ingest_version &lt; N+1</code> so shrinking documents don't leave trailing stale chunks. For master rules, flip old versions to <code>status: "superseded"</code> with <code>effective_to</code> instead of deleting, so historical claims still retrieve the rules active on the incident date.
+        </div>
+      </div>
+
+      <div class="recall-card">
+        <button class="recall-q" type="button">What are the 4 layers of grounded generation, and why must RAG evals split Retrieval from Generation?</button>
+        <div class="recall-a">
+          <strong>4 layers:</strong> (1) Reranker Confidence Gate (abstain before calling LLM), (2) strict low-temp prompt with inline citations &amp; conflict flagging, (3) deterministic citation ID verifier, and (4) compliance audit log. Splitting <strong>Retrieval</strong> (<code>Recall@k</code>, <code>MRR</code>) from <strong>Generation</strong> (Faithfulness, Correctness, Abstention) prevents wasting time tweaking prompts to fix a retrieval bug.
         </div>
       </div>
     </article>
