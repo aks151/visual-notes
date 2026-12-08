@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Evals for AI Engineers — Book Notes — Visual Notes</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <script src="../assets/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a id="back-to-index" class="btn-ghost" href="../index.html">← All Notes</a>
+      <div class="topbar-actions">
+        <button id="theme-toggle" class="btn-ghost" type="button">🌙 Dark</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="note-layout">
+    <article class="note-article">
+      <header class="note-header">
+        <div class="note-meta">
+          <span class="topic-badge">Evals for AI Engineers</span>
+          <span class="status-badge status-learning">Learning</span>
+          <span>Updated 2026-12-06</span>
+        </div>
+        <h1>Evals for AI Engineers — Book Notes</h1>
+        <p class="note-subtitle">Key takeaways, quotes, and clarified doubts from <em>Evals for AI Engineers: Systematically Measuring and Improving AI Applications</em> by Shreya Shankar &amp; Hamel Husain.</p>
+      </header>
+
+      <div class="tldr-box">
+        <strong>TL;DR</strong>
+        Living reading notes from <em>Evals for AI Engineers</em> (Kindle Edition). Each section captures a concrete doubt, the exact quote from the book (with page reference), and a practical takeaway for production AI systems.
+      </div>
+
+      <h2>1. Proactive Model Swap (Model Migration Evaluations)</h2>
+      <p><strong>Doubt:</strong> How do you proactively swap or upgrade to a newer model version without guessing or breaking production behavior?</p>
+
+      <div class="callout callout-info">
+        <div class="callout-title">Book Quote — Page 22</div>
+        <p style="margin-bottom: 0.4rem;"><em>"Model migration Evaluations allowing you to compare the performance of different model versions, and to make informed decisions about when to migrate to a new model"</em></p>
+        <p style="margin-bottom: 0; font-size: 0.82rem; color: var(--text-muted);">— Shankar, Shreya; Husain, Hamel. <em>Evals for AI Engineers: Systematically Measuring and Improving AI Applications</em> (p. 22). Kindle Edition.</p>
+      </div>
+
+      <p><strong>Takeaway:</strong> Instead of switching models blindly or reacting to user complaints, run your fixed eval suite on both the current and candidate models side-by-side so you only migrate when the data proves an improvement (or an acceptable quality-cost-latency trade-off).</p>
+
+      <h2>Active Recall Checkpoints</h2>
+      <div class="recall-card">
+        <button class="recall-q" type="button">What type of evaluation enables a proactive, low-risk model swap?</button>
+        <div class="recall-a">
+          <strong>Model migration evaluations</strong> — running your eval suite across candidate model versions side-by-side to compare performance objectively and decide <em>when</em> (or whether) to migrate before touching production traffic.
+        </div>
+      </div>
+    </article>
+
+    <aside class="toc-sidebar" aria-label="Table of contents">
+      <p class="toc-title">On this page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+  </main>
+
+  <script src="../assets/note.js"></script>
+</body>
+</html>

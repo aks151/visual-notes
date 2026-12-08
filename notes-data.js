@@ -14,6 +14,15 @@
  */
 window.NOTES_DATA = [
   {
+    title: "Evals for AI Engineers — Book Notes",
+    topic: "Evals for AI Engineers",
+    status: "learning",
+    summary: "Living notes & clarified doubts from Shreya Shankar & Hamel Husain's book, starting with proactive model swaps via Model Migration Evaluations (p. 22).",
+    tags: ["book-notes", "evals", "model-migration", "shankar", "husain"],
+    path: "notes/evals-for-ai-engineers-book.html",
+    updated: "2026-12-06"
+  },
+  {
     title: "Designing RAG for 10M Docs for an Insurance Company",
     topic: "RAG",
     subtopic: "Designing RAG for 10M Docs (Insurance)",
