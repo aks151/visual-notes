@@ -14,6 +14,15 @@
  */
 window.NOTES_DATA = [
   {
+    title: "Does \"Think Step by Step\" Still Hold for Modern Reasoning Models?",
+    topic: "Prompt Engineering",
+    status: "learning",
+    summary: "Why generic Chain-of-Thought / <scratchpad> prompting is largely obsolete on native reasoning models, and the 3 production RAG cases where structured reasoning steps still matter.",
+    tags: ["prompt-engineering", "chain-of-thought", "reasoning-models", "rag", "scratchpad"],
+    path: "notes/prompt-engineering-cot-reasoning-models.html",
+    updated: "2026-12-15"
+  },
+  {
     title: "Evals for AI Engineers — Book Notes",
     topic: "Evals for AI Engineers",
     status: "learning",
