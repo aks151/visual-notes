@@ -26,7 +26,7 @@
           <span>Updated 2026-12-19</span>
         </div>
         <h1>45-Day AI Engineering &amp; Reset Plan</h1>
-        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 7 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer, System Design RFCs, One Focused Build, and Personal Finance.</p>
+        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 7 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer &amp; Text-to-SQL, System Design RFCs, One Focused Build, and Personal Finance.</p>
       </header>
 
       <div class="tldr-box">
@@ -73,9 +73,9 @@
           <line x1="234" y1="64" x2="246" y2="64" stroke="var(--accent)" stroke-width="2" />
           <rect x="246" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
           <text x="300" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Week 3</text>
-          <text x="300" y="62" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Ontology &amp;</text>
-          <text x="300" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Semantic +</text>
-          <text x="300" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">RFC #2–3</text>
+          <text x="300" y="62" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Ontology,</text>
+          <text x="300" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Text-to-SQL</text>
+          <text x="300" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">+ RFC #2–3</text>
 
           <line x1="354" y1="64" x2="366" y2="64" stroke="var(--accent)" stroke-width="2" />
           <rect x="366" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
@@ -123,7 +123,7 @@
             </tr>
             <tr>
               <td><strong>Week 3</strong></td>
-              <td><strong>Ontology &amp; Semantic Layer</strong> (Palantir Ontology + dbt MetricFlow / Cube)</td>
+              <td><strong>Ontology, Semantic Layer &amp; Production Text-to-SQL</strong> (Palantir, dbt MetricFlow, WrenAI, AST validation &amp; evals)</td>
               <td>RFC #2 &amp; #3: <strong>Glean (ACL RAG)</strong> + <strong>Harvey (Regulated Docs)</strong></td>
             </tr>
             <tr>
@@ -210,12 +210,24 @@
           <h4>Dify</h4>
           <p><strong>Archetype:</strong> Visual Workflow &amp; RAG Platform — strong design contrast against code-first LangGraph orchestration.</p>
         </div>
+        <div class="mini-card">
+          <h4>WrenAI / Vanna</h4>
+          <p><strong>Archetype:</strong> Semantic Text-to-SQL — MDL semantic modeling, schema linking, golden-SQL retrieval, and safe query generation.</p>
+        </div>
       </div>
 
-      <h3>Track 4: Ontology &amp; Semantic Layer</h3>
+      <h3>Track 4: Ontology, Semantic Layer &amp; Production Text-to-SQL</h3>
       <ul>
-        <li><strong>Semantic Layer (Analytics / Text-to-SQL):</strong> Study <strong>dbt MetricFlow</strong> or <strong>Cube.dev</strong> docs — how canonical entities, approved joins, and KPI formulas eliminate ambiguous SQL generation.</li>
+        <li><strong>Semantic Layer (Analytics Grounding):</strong> Study <strong>dbt MetricFlow</strong> or <strong>Cube.dev</strong> docs — how canonical entities, approved joins, and KPI formulas eliminate ambiguous SQL generation.</li>
         <li><strong>Enterprise Ontology (Action Agents):</strong> Study <strong>Palantir's public Ontology docs</strong> (<em>Objects, Links, Actions, Functions</em>) and <strong>Databricks Unity Catalog / Genie Context Engines</strong> — modeling domain concepts as <code>Business Objects + Relationships + Validated Actions + Access Policies</code> rather than academic RDF/OWL theory.</li>
+        <li><strong>Production Text-to-SQL Deep Dive:</strong>
+          <ul>
+            <li><strong>Schema Linking &amp; Retrieval:</strong> Table/column pruning, semantic descriptions, and few-shot retrieval of verified golden SQL pairs (instead of dumping a 200-table DDL into context).</li>
+            <li><strong>Safety &amp; Multi-Tenancy:</strong> Read-only DB roles, <strong>AST-based SQL validation</strong> (<code>sqlglot</code> — block DML/DDL, disallow cartesian joins/unbounded scans, inject mandatory tenant/RBAC row predicates).</li>
+            <li><strong>Execution &amp; Self-Correction:</strong> Bounded retry loop feeding DB syntax/schema errors back to the model + deterministic empty-result / sanity checks.</li>
+            <li><strong>Evals:</strong> Benchmark on <strong>Execution Accuracy</strong> (result-set equivalence vs. gold SQL, not string match), AST safety pass rate, and refusal accuracy on unanswerable/out-of-schema queries.</li>
+          </ul>
+        </li>
       </ul>
 
       <h3>Track 5: Weekly Architecture Practice (1-Page RFCs)</h3>
@@ -224,7 +236,7 @@
         <li><strong>Enterprise AI Gateway &amp; FinOps</strong> (streaming proxy, Redis token limits, prefix vs. semantic caching, routing/fallbacks)</li>
         <li><strong>Glean-style Permission-Aware Enterprise Search</strong> (multi-source RAG + real-time ACL sync)</li>
         <li><strong>Harvey-style Regulated Document Analysis</strong> (long-document extraction, verbatim citations, abstention, zero retention)</li>
-        <li><strong>Palantir-style Ontology Platform</strong> (governed domain entities + typed actions over legacy DBs/APIs)</li>
+        <li><strong>Palantir-style Ontology &amp; Text-to-SQL Platform</strong> (governed domain entities, semantic layer, AST-validated SQL, and typed actions over legacy DBs/APIs)</li>
         <li><strong>Sierra-style Governed Action Agent</strong> (multi-turn write actions, guardrails, HITL, <code>pass^k</code> consistency)</li>
       </ol>
       <div class="callout callout-info">
@@ -271,9 +283,9 @@
       </div>
 
       <div class="recall-card">
-        <button class="recall-q" type="button">Which 4 open-source agentic projects are in the study list, and what archetype does each teach?</button>
+        <button class="recall-q" type="button">Which 5 open-source agentic projects are in the study list, and what archetype does each teach?</button>
         <div class="recall-a">
-          <strong>LiteLLM</strong> (Enterprise AI Gateway &amp; FinOps), <strong>Langfuse</strong> (OTel Observability &amp; Evals on ClickHouse/Postgres), <strong>OpenHands / Aider</strong> (Sandboxed long-horizon coding agent), and <strong>Dify</strong> (Visual workflow/RAG platform as a contrast to code-first LangGraph).
+          <strong>LiteLLM</strong> (Enterprise AI Gateway &amp; FinOps), <strong>Langfuse</strong> (OTel Observability &amp; Evals on ClickHouse/Postgres), <strong>OpenHands / Aider</strong> (Sandboxed long-horizon coding agent), <strong>Dify</strong> (Visual workflow/RAG platform), and <strong>WrenAI / Vanna</strong> (Semantic Text-to-SQL).
         </div>
       </div>
     </article>
