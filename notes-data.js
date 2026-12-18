@@ -17,8 +17,8 @@ window.NOTES_DATA = [
     title: "45-Day AI Engineering & Reset Plan",
     topic: "AI Agent Upskill",
     status: "learning",
-    summary: "Sustainable 6-week plan combining daily health/focus anchors with 7 tracks: LangGraph course, Cloud fundamentals, OSS agent architectures, Ontology/Semantic Layer & Text-to-SQL, weekly RFCs, one build, and personal finance.",
-    tags: ["roadmap", "langgraph", "cloud", "ontology", "text-to-sql", "oss", "personal-finance", "architecture"],
+    summary: "Sustainable 6-week plan combining daily health/focus anchors with 8 tracks: LangGraph course, Cloud fundamentals, OSS agent architectures, Ontology/Semantic Layer & Text-to-SQL, weekly RFCs, one build, Agent Evals, and personal finance.",
+    tags: ["roadmap", "langgraph", "cloud", "ontology", "text-to-sql", "evals", "oss", "personal-finance", "architecture"],
     path: "notes/45-day-ai-engineering-upskill-plan.html",
     updated: "2026-12-19"
   },

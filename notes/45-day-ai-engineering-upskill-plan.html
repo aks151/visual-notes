@@ -26,12 +26,12 @@
           <span>Updated 2026-12-19</span>
         </div>
         <h1>45-Day AI Engineering &amp; Reset Plan</h1>
-        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 7 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer &amp; Text-to-SQL, System Design RFCs, One Focused Build, and Personal Finance.</p>
+        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 8 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer &amp; Text-to-SQL, System Design RFCs, One Focused Build, Finish Agent Evals, and Personal Finance.</p>
       </header>
 
       <div class="tldr-box">
         <strong>TL;DR</strong>
-        Run on four non-negotiable daily anchors (fixed sleep, 5×/week workouts, one calm 2.5–3h deep-work block, hard night shutdown) instead of frantic sprints. Spread 7 focused tracks cleanly across 6 weeks—finishing with 4–5 days of pure rest.
+        Run on four non-negotiable daily anchors (fixed sleep, 5×/week workouts, one calm 2.5–3h deep-work block, hard night shutdown) instead of frantic sprints. Spread 8 focused tracks cleanly across 6 weeks—finishing with 4–5 days of pure rest.
       </div>
 
       <h2>1. Daily Operating Rhythm</h2>
@@ -80,9 +80,9 @@
           <line x1="354" y1="64" x2="366" y2="64" stroke="var(--accent)" stroke-width="2" />
           <rect x="366" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
           <text x="420" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Week 4</text>
-          <text x="420" y="62" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">OSS Study +</text>
-          <text x="420" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Start Build +</text>
-          <text x="420" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">RFC #4</text>
+          <text x="420" y="62" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Agent Evals +</text>
+          <text x="420" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">OSS Study +</text>
+          <text x="420" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Start Build</text>
 
           <line x1="474" y1="64" x2="486" y2="64" stroke="var(--accent)" stroke-width="2" />
           <rect x="486" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
@@ -128,8 +128,8 @@
             </tr>
             <tr>
               <td><strong>Week 4</strong></td>
-              <td>Study <strong>Langfuse</strong> &amp; <strong>OpenHands</strong> · Start the <strong>1 hands-on build</strong></td>
-              <td>RFC #4: <strong>Palantir-style Ontology Platform</strong></td>
+              <td><strong>Finish Agent Evals</strong> + study <strong>Langfuse</strong> &amp; <strong>OpenHands</strong> · Start the <strong>1 hands-on build</strong></td>
+              <td>RFC #4: <strong>Palantir-style Ontology &amp; Text-to-SQL Platform</strong></td>
             </tr>
             <tr>
               <td><strong>Week 5</strong></td>
@@ -145,7 +145,7 @@
         </table>
       </div>
 
-      <h2>3. The 7 Core Tracks &amp; Curated Resources</h2>
+      <h2>3. The 8 Core Tracks &amp; Curated Resources</h2>
 
       <h3>Track 1: LangGraph Structured Course</h3>
       <ul>
@@ -251,7 +251,20 @@
         <li><strong>Option B:</strong> Build a <strong>mini Enterprise AI Gateway</strong> (SSE streaming proxy + Redis RPM/TPM rate limiter + OTel token usage metering) alongside studying LiteLLM.</li>
       </ul>
 
-      <h3>Track 7: Personal Finance Reset (India)</h3>
+      <h3>Track 7: Finish Agent Evals</h3>
+      <ul>
+        <li><strong>Book / Core Study:</strong> Finish <strong><em>Evals for AI Engineers</em></strong> (Shreya Shankar &amp; Hamel Husain) and keep living notes updated.</li>
+        <li><strong>Key eval mechanics to master &amp; implement:</strong>
+          <ul>
+            <li><strong>Error Analysis First:</strong> Open-coding real agent traces to discover failure modes before writing any judge.</li>
+            <li><strong>3-Tier Grader Pyramid:</strong> Deterministic code checks first (IR metrics, SQL execution accuracy, schema/AST, RBAC 0%-leakage) → calibrated binary Pass/Fail LLM judges → human SME spot-checks.</li>
+            <li><strong>Agent-Specific Evals:</strong> Tool selection &amp; argument accuracy, trajectory match (in-order / subset), efficiency/cost, and <strong><code>pass^k</code> consistency</strong> across repeated runs.</li>
+            <li><strong>Flywheel:</strong> Offline golden dataset gating CI/CD + async sampled online evals on OTel traces feeding production failures back into the benchmark.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Track 8: Personal Finance Reset (India)</h3>
       <ul>
         <li><strong>Resources:</strong> <strong>Zerodha Varsity — <em>Personal Finance</em></strong> (free, India-specific), <em>Let's Talk Money</em> by Monika Halan, and <em>The Psychology of Money</em> by Morgan Housel.</li>
         <li><strong>5-Step Execution Checklist:</strong>
