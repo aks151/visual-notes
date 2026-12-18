@@ -26,12 +26,12 @@
           <span>Updated 2026-12-19</span>
         </div>
         <h1>45-Day AI Engineering &amp; Reset Plan</h1>
-        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 8 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer &amp; Text-to-SQL, System Design RFCs, One Focused Build, Finish Agent Evals, and Personal Finance.</p>
+        <p class="note-subtitle">A sustainable 6-week execution playbook pairing daily health/focus anchors with 9 high-leverage tracks: LangGraph, Cloud, OSS Architectures, Ontology/Semantic Layer &amp; Text-to-SQL, MCP Design, System Design RFCs, One Focused Build, Finish Agent Evals, and Personal Finance.</p>
       </header>
 
       <div class="tldr-box">
         <strong>TL;DR</strong>
-        Run on four non-negotiable daily anchors (fixed sleep, 5×/week workouts, one calm 2.5–3h deep-work block, hard night shutdown) instead of frantic sprints. Spread 8 focused tracks cleanly across 6 weeks—finishing with 4–5 days of pure rest.
+        Run on four non-negotiable daily anchors (fixed sleep, 5×/week workouts, one calm 2.5–3h deep-work block, hard night shutdown) instead of frantic sprints. Spread 9 focused tracks cleanly across 6 weeks—finishing with 4–5 days of pure rest.
       </div>
 
       <h2>1. Daily Operating Rhythm</h2>
@@ -67,8 +67,8 @@
           <rect x="126" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
           <text x="180" y="42" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="700">Week 2</text>
           <text x="180" y="62" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">Cloud Core +</text>
-          <text x="180" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">LiteLLM +</text>
-          <text x="180" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">RFC #1</text>
+          <text x="180" y="77" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">MCP Design +</text>
+          <text x="180" y="92" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">LiteLLM / RFC</text>
 
           <line x1="234" y1="64" x2="246" y2="64" stroke="var(--accent)" stroke-width="2" />
           <rect x="246" y="18" width="108" height="92" rx="10" fill="var(--surface-muted)" stroke="var(--border-strong)" />
@@ -118,8 +118,8 @@
             </tr>
             <tr>
               <td><strong>Week 2</strong></td>
-              <td><strong>Cloud Fundamentals</strong> (Networking, IAM, Private Endpoints, AKS, Azure OpenAI)</td>
-              <td>RFC #1: <strong>Enterprise AI Gateway</strong> + study <strong>LiteLLM</strong></td>
+              <td><strong>Cloud Fundamentals</strong> (Networking, IAM, Private Endpoints, AKS, Azure OpenAI) + <strong>MCP Design</strong></td>
+              <td>RFC #1: <strong>Enterprise AI &amp; MCP Gateway</strong> + study <strong>LiteLLM</strong></td>
             </tr>
             <tr>
               <td><strong>Week 3</strong></td>
@@ -145,7 +145,7 @@
         </table>
       </div>
 
-      <h2>3. The 8 Core Tracks &amp; Curated Resources</h2>
+      <h2>3. The 9 Core Tracks &amp; Curated Resources</h2>
 
       <h3>Track 1: LangGraph Structured Course</h3>
       <ul>
@@ -230,10 +230,23 @@
         </li>
       </ul>
 
-      <h3>Track 5: Weekly Architecture Practice (1-Page RFCs)</h3>
+      <h3>Track 5: MCP Design &amp; Secure Tool Gateways</h3>
+      <ul>
+        <li><strong>Protocol Primitives:</strong> Master <strong>Tools</strong> (model-controlled actions), <strong>Resources</strong> (read-only context), and <strong>Prompts</strong>, plus transports (<code>stdio</code> for local dev vs. <strong>Streamable HTTP</strong> for remote enterprise servers).</li>
+        <li><strong>Tool &amp; Schema Design:</strong> Design coarse-grained, intent-level tools (avoid 1:1 thin REST wrappers that bloat context), crisp parameter schemas, and actionable error messages so agents self-correct cleanly.</li>
+        <li><strong>Enterprise MCP Gateway Architecture:</strong>
+          <ul>
+            <li><strong>Auth &amp; Identity:</strong> User-delegated <strong>OAuth On-Behalf-Of (OBO)</strong> tokens (never broad superuser service credentials) + per-agent least-privilege tool allow-lists.</li>
+            <li><strong>Governance &amp; Safety:</strong> Risk tagging (<code>read</code> vs. <code>write</code>), HITL approval hooks, rate limits, and defense against <strong>tool poisoning / indirect prompt injection</strong> inside tool descriptions or outputs.</li>
+            <li><strong>Scale &amp; Context Control:</strong> Dynamic tool discovery / scoped toolsets to prevent schema bloat when wrapping large legacy API suites, plus OTel tracing across every MCP hop.</li>
+          </ul>
+        </li>
+      </ul>
+
+      <h3>Track 6: Weekly Architecture Practice (1-Page RFCs)</h3>
       <p>Write <strong>1 concise design doc per week</strong> (5 total) covering Workflow vs. Agent, RBAC/Security, Latency/Cost Math, Failure Modes, Storage, Evals, and v1 Trade-offs:</p>
       <ol>
-        <li><strong>Enterprise AI Gateway &amp; FinOps</strong> (streaming proxy, Redis token limits, prefix vs. semantic caching, routing/fallbacks)</li>
+        <li><strong>Enterprise AI &amp; MCP Gateway + FinOps</strong> (streaming proxy, Redis token limits, prefix vs. semantic caching, OBO auth &amp; routing/fallbacks)</li>
         <li><strong>Glean-style Permission-Aware Enterprise Search</strong> (multi-source RAG + real-time ACL sync)</li>
         <li><strong>Harvey-style Regulated Document Analysis</strong> (long-document extraction, verbatim citations, abstention, zero retention)</li>
         <li><strong>Palantir-style Ontology &amp; Text-to-SQL Platform</strong> (governed domain entities, semantic layer, AST-validated SQL, and typed actions over legacy DBs/APIs)</li>
@@ -244,14 +257,14 @@
         Spend 3–4 focused sessions learning plain-English banking/lending primitives: <strong>Syndicated Loans, Facilities, Covenants/Waivers, SWIFT / ISO 20022 payment flows, and Letters of Credit (LCs)</strong>.
       </div>
 
-      <h3>Track 6: One Focused Hands-On Build</h3>
+      <h3>Track 7: One Focused Hands-On Build</h3>
       <p>Pick <strong>one</strong> project and ship it cleanly with benchmarks/tests instead of scattering effort:</p>
       <ul>
         <li><strong>Option A:</strong> Wire a real <strong>MCP Gateway + Semantic Layer</strong> into <code>agent-orchestn</code> (user RBAC propagation, risk metadata, HITL enforcement).</li>
         <li><strong>Option B:</strong> Build a <strong>mini Enterprise AI Gateway</strong> (SSE streaming proxy + Redis RPM/TPM rate limiter + OTel token usage metering) alongside studying LiteLLM.</li>
       </ul>
 
-      <h3>Track 7: Finish Agent Evals</h3>
+      <h3>Track 8: Finish Agent Evals</h3>
       <ul>
         <li><strong>Book / Core Study:</strong> Finish <strong><em>Evals for AI Engineers</em></strong> (Shreya Shankar &amp; Hamel Husain) and keep living notes updated.</li>
         <li><strong>Key eval mechanics to master &amp; implement:</strong>
@@ -264,7 +277,7 @@
         </li>
       </ul>
 
-      <h3>Track 8: Personal Finance Reset (India)</h3>
+      <h3>Track 9: Personal Finance Reset (India)</h3>
       <ul>
         <li><strong>Resources:</strong> <strong>Zerodha Varsity — <em>Personal Finance</em></strong> (free, India-specific), <em>Let's Talk Money</em> by Monika Halan, and <em>The Psychology of Money</em> by Morgan Housel.</li>
         <li><strong>5-Step Execution Checklist:</strong>
